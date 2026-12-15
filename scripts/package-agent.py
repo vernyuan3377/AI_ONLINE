@@ -4,6 +4,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
+    "LICENSE",
     "AIOnlineControl.exe",
     "AIOnlineControl.exe.config",
     "agent/index.mjs",

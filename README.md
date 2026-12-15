@@ -1,5 +1,7 @@
 # AI Online · Codex & Antigravity 远程监控与对话中控台
 
+AI Online 采用 [MIT 许可证](LICENSE) 开源。使用和分发本项目时，请保留版权声明和许可证全文。Codex、Antigravity 及第三方依赖仍适用各自的许可和服务条款。
+
 这是一套由 **云端 Web 中控台 (`server/`)**、**Windows 本地守护桥接端 (`agent/`)** 与 **桌面托盘助手 (`AIOnlineControl.exe`)** 组成的远程监控与会话控制系统，支持在电脑或手机浏览器中实时监控 **OpenAI Codex** 与 **Google Antigravity** 的额度消耗、对话流与代码/安全审核，并远程控制执行全流程。
 
 > 📘 完整架构说明、接口清单、安全配置与排障手册请参阅：**[docs/HANDOVER.md](docs/HANDOVER.md)**
