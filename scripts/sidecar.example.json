@@ -1,0 +1,10 @@
+{
+  "display_name": "AI Online Remote Bridge",
+  "description": "Monitors local Codex and Antigravity usage and conversations and syncs with the Cloud Hub (hub.example.com). Copy to C:\\Users\\<user>\\.gemini\\config\\sidecars\\ai-online-agent\\sidecar.json",
+  "command": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "C:\\Projects\\AI_ONLINE\\agent\\index.mjs",
+    "run"
+  ],
+  "restart_policy": "always"
+}

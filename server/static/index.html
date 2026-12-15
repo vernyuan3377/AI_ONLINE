@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AI Online" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23111827'/><text x='10' y='44' font-family='sans-serif' font-size='32' font-weight='bold' fill='%233b82f6'>AI</text><circle cx='50' cy='50' r='9' fill='%2310b981'/></svg>" />
+  <title>AI Online · Codex &amp; Antigravity 远程监控中控台</title>
+  <link rel="manifest" href="/static/manifest.webmanifest" />
+  <link rel="stylesheet" href="/static/style.css?v=20261214accounts" />
+</head>
+<body data-mobile-tab="list">
+  <!-- Login Overlay -->
+  <div id="loginView" class="login-overlay hidden">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-logo">⚡</div>
+        <div>
+          <h1>AI Online 中控台</h1>
+          <p>Codex &amp; Antigravity 远程用量监测与对话控制</p>
+        </div>
+      </div>
+      <form id="loginForm">
+        <label for="loginUsername">账户名</label>
+        <input id="loginUsername" type="text" value="admin" placeholder="输入账户名" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required />
+        <label for="loginPassword">密码</label>
+        <input id="loginPassword" type="password" placeholder="请输入访问密码..." autocomplete="current-password" required />
+        <div id="loginError" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn">进入控制台</button>
+        <button type="button" class="btn btn-ghost btn-block" id="switchLogin">申请新账户</button>
+        <p class="field-hint hidden" id="applicationHint" role="status"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-compact">
+          <span class="brand-dot"></span>
+          <span class="brand-title">AI Online</span>
+        </div>
+        <div id="pcStatusPill" class="status-pill offline">
+          <span class="pulse-dot"></span>
+          <span id="pcStatusText">PC 离线</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="toggleUsageBtn" class="btn btn-ghost btn-sm desktop-only" title="展开/收起用量面板">📊 用量面板</button>
+        <button id="syncNowBtn" class="btn btn-ghost btn-sm" title="立即从本地电脑同步最新状态">🔄 <span class="hide-xs">同步</span></button>
+        <button id="newConvBtn" class="btn btn-primary btn-sm">＋ <span class="hide-xs">新建对话</span><span class="show-xs">新建</span></button>
+        <button id="settingsBtn" class="btn btn-ghost btn-sm" title="通知、预算与安全设置">⚙️</button>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm desktop-only" title="退出登录">退出</button>
+      </div>
+    </header>
+
+    <div class="pair-banner hidden" id="transferAlert" role="alert">本月中转流量不足，已暂停中转。请联系管理员调整限额，或等待下月恢复。</div>
+    <button type="button" class="pair-banner hidden" id="accountWelcome">还没有连接电脑，点击获取本账户的 Agent 配置 →</button>
+    <!-- Usage & Quota Telemetry Section -->
+    <section id="usageSection" class="usage-section">
+      <!-- Codex Card -->
+      <div class="usage-card codex-card">
+        <div class="usage-card-header">
+          <div class="usage-title-group">
+            <span class="provider-tag codex">CODEX</span>
+            <h3>OpenAI Codex 用量与限额</h3>
+          </div>
+          <div class="usage-badges">
+            <span id="codexPlanBadge" class="mini-badge">--</span>
+            <span id="codexOnlineBadge" class="mini-badge status-off">未连接</span>
+          </div>
+        </div>
+
+        <div class="quota-bars">
+          <div class="quota-row" id="codexPrimaryRow">
+            <div class="quota-label-line">
+              <span id="codexPrimaryLabel" class="quota-name">主配额窗口限额</span>
+              <span id="codex5hMeta" class="quota-meta">--% · 等待同步</span>
+            </div>
+            <div class="progress-track">
+              <div id="codex5hBar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="quota-row" id="codexSecondaryRow">
+            <div class="quota-label-line">
+              <span id="codexSecondaryLabel" class="quota-name">7天周度总额度</span>
+              <span id="codex7dMeta" class="quota-meta">--% · 等待同步</span>
+            </div>
+            <div class="progress-track">
+              <div id="codex7dBar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="usage-stats-grid" id="codexStatsGrid">
+          <div class="stat-box">
+            <span class="stat-label">今日 Token</span>
+            <span class="stat-val" id="codexTodayTokens">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">累计总 Token</span>
+            <span class="stat-val" id="codexLifetimeTokens">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">单日峰值</span>
+            <span class="stat-val" id="codexPeakTokens">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">近期日趋势</span>
+            <div id="codexSparkline" class="sparkline-box"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Antigravity Card -->
+      <div class="usage-card agy-card">
+        <div class="usage-card-header">
+          <div class="usage-title-group">
+            <span class="provider-tag agy">ANTIGRAVITY</span>
+            <h3>Google Antigravity 实时消耗</h3>
+          </div>
+          <div class="usage-badges">
+            <span id="agyVersionBadge" class="mini-badge">--</span>
+            <span id="agyOnlineBadge" class="mini-badge status-off">未连接</span>
+          </div>
+        </div>
+
+        <div class="quota-bars">
+          <div class="quota-row">
+            <div class="quota-label-line">
+              <span class="quota-name">5小时滚动窗口 Token (预算参考)</span>
+              <span id="agy5hMeta" class="quota-meta">0 / --</span>
+            </div>
+            <div class="progress-track">
+              <div id="agy5hBar" class="progress-fill agy-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="quota-row">
+            <div class="quota-label-line">
+              <span class="quota-name">7天累计 Token (预算参考)</span>
+              <span id="agy7dMeta" class="quota-meta">0 / --</span>
+            </div>
+            <div class="progress-track">
+              <div id="agy7dBar" class="progress-fill agy-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="usage-stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">5h 输入/输出</span>
+            <span class="stat-val" id="agy5hIo">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">5h 缓存命中</span>
+            <span class="stat-val" id="agy5hCache">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">今日(24h)消耗</span>
+            <span class="stat-val" id="agy24hTokens">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">活跃/总对话</span>
+            <span class="stat-val" id="agyConvCounts">--</span>
+          </div>
+        </div>
+        <div id="agyModelChips" class="model-chips"></div>
+      </div>
+
+      <section class="usage-card resource-panel hidden" id="resourcePanel">
+        <div class="account-heading">
+          <strong id="resourceTitle">本账户资源</strong>
+          <div class="account-actions">
+            <button class="btn btn-ghost btn-sm" id="resourceRefresh">刷新</button>
+            <button class="btn btn-primary btn-sm hidden" id="resourceManage">管理账户与资源</button>
+          </div>
+        </div>
+        <div class="resource-grid" id="resourceSummary"></div>
+      </section>
+      <!-- Mobile-only quick account actions inside Usage tab -->
+      <div class="mobile-usage-footer mobile-only">
+        <button id="mobileLogoutBtn" class="btn btn-ghost btn-block">退出当前账号登录</button>
+      </div>
+    </section>
+
+    <!-- Pending Approvals Global Alert -->
+    <div id="globalApprovalsBar" class="approvals-bar hidden"></div>
+
+    <!-- Main Split Workspace -->
+    <main class="workspace">
+      <!-- Left Conversation Sidebar -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-controls">
+          <button type="button" id="tasksBtn" class="btn btn-ghost task-entry">
+            <strong>任务中心</strong><span id="tasksHint"></span><span aria-hidden="true">›</span>
+          </button>
+          <div class="filter-tabs">
+            <button class="filter-tab active" data-filter="all">全部</button>
+            <button class="filter-tab" data-filter="codex">Codex</button>
+            <button class="filter-tab" data-filter="antigravity">Antigravity</button>
+          </div>
+          <div class="search-row">
+            <input id="searchInput" type="search" placeholder="搜索对话标题 / 目录..." />
+            <label class="archive-toggle" title="包含已归档对话">
+              <input type="checkbox" id="showArchivedToggle" />
+              <span>归档</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="convList" class="conv-list">
+          <div class="empty-hint">正在加载对话列表...</div>
+        </div>
+      </aside>
+
+      <!-- Right Conversation Detail & Chat Control -->
+      <section class="chat-pane">
+        <!-- Empty State -->
+        <div id="chatEmpty" class="chat-empty">
+          <div class="empty-icon">🛰️</div>
+          <h2>选择一个本地对话，或直接远程发起新任务</h2>
+          <p>支持实时查看 Codex 与 Antigravity 的消息流、图片产物与命令输出，并随时发送追问、干预中断或归档管理。</p>
+          <div class="empty-actions">
+            <button class="btn btn-primary" data-new-provider="codex">＋ 新建 Codex 对话</button>
+            <button class="btn btn-secondary" data-new-provider="antigravity">＋ 新建 Antigravity 对话</button>
+          </div>
+        </div>
+
+        <!-- Active Conversation View -->
+        <div id="chatActive" class="chat-active hidden">
+          <div class="chat-header">
+            <div class="chat-header-info">
+              <div class="chat-title-row">
+                <button id="mobileBackBtn" class="btn btn-ghost btn-sm mobile-only back-btn" title="返回会话列表">← 返回</button>
+                <span id="activeProviderBadge" class="provider-tag"></span>
+                <span id="activeRunBadge" class="run-badge"></span>
+                <h2 id="activeTitle" class="chat-title">对话标题</h2>
+                <button id="renameConvBtn" class="btn-inline desktop-only" title="重命名">✏️</button>
+              </div>
+              <div id="activeMetaLine" class="chat-meta-line"></div>
+            </div>
+
+            <!-- Desktop Action Buttons -->
+            <div class="chat-header-actions desktop-only">
+              <button id="openReviewCenterBtn" class="btn btn-review btn-sm" title="查看安全审核、方案产物、代码改动 Diff 与发起代码审查">
+                🛡️ 审核 <span id="reviewCountBadge" class="review-count-pill hidden">0</span>
+              </button>
+              <button id="interruptBtn" class="btn btn-danger btn-sm hidden" title="停止/中断当前正在运行的回合">⏹ 中断</button>
+              <button id="pinConvBtn" class="btn btn-ghost btn-sm hidden" title="置顶/取消置顶">📌</button>
+              <button id="starConvBtn" class="btn btn-ghost btn-sm hidden" title="星标/取消星标">⭐</button>
+              <button id="archiveConvBtn" class="btn btn-ghost btn-sm" title="归档或恢复对话">📦 归档</button>
+              <button id="deleteConvBtn" class="btn btn-ghost btn-sm danger-text" title="永久删除对话">🗑 删除</button>
+              <button id="reloadConvBtn" class="btn btn-ghost btn-sm" title="重新拉取完整历史">🔄</button>
+            </div>
+
+            <!-- Compact Mobile Action Buttons -->
+            <div class="chat-header-mobile-actions mobile-only">
+              <button id="mobileReviewBtn" class="btn btn-review btn-sm" title="查看审核与代码改动">
+                🛡️ 审核 <span id="mobileReviewCountBadge" class="review-count-pill hidden">0</span>
+              </button>
+              <button id="mobileInterruptBtn" class="btn btn-danger btn-sm hidden">⏹</button>
+              <button id="mobileMoreActionsBtn" class="btn btn-ghost btn-sm" title="更多会话操作">⋯</button>
+            </div>
+          </div>
+
+          <!-- Active session auto-approval rules bar -->
+          <div id="sessionRulesBar" class="session-rules-bar hidden"></div>
+
+          <!-- Per-conversation approval cards -->
+          <div id="convApprovalBox" class="conv-approval-box hidden"></div>
+
+          <!-- Messages Stream -->
+          <div id="liveActivity" class="live-activity hidden"></div>
+          <div id="messagesContainer" class="messages-container"></div>
+
+          <!-- Reply / Prompt Composer -->
+          <form id="composerForm" class="composer">
+            <div id="desktopRoute" class="hidden">
+              <div id="desktopHint" role="status"></div>
+              <button type="button" id="remoteBtn" aria-haspopup="dialog" class="btn btn-ghost btn-sm">官方 Remote ›</button>
+            </div>
+            <details id="nativeQueue" class="hidden">
+              <summary id="nativeSummary"></summary>
+              <div id="nativeItems"></div>
+            </details>
+            <details id="queuePanel" class="hidden">
+              <summary id="queueSummary"></summary>
+              <div id="queueItems"></div>
+            </details>
+            <div class="composer-options">
+              <div class="composer-left-tools">
+                <label class="composer-opt">
+                  <span class="hide-xs">模型:</span>
+                  <select id="composerModelSelect">
+                    <option value="">默认 / 继承会话</option>
+                  </select>
+                </label>
+                <label id="composerApprovalWrap" class="composer-opt" title="切换当前会话权限模式（与桌面端权限菜单一致，选择后立即生效）">
+                  <span class="hide-xs">权限:</span>
+                  <select id="composerApprovalSelect">
+                    <option value="on-request" selected>✋ 请求批准 (Ask for approval)</option>
+                    <option value="guardian">🛡️ AI自动审核 (Approve for me)</option>
+                    <option value="full-access">⚡ 完全访问 (Full access)</option>
+                    <option value="never">🔒 沙箱内静默 (never)</option>
+                  </select>
+                </label>
+                <button type="button" id="composerAddImgBtn" class="btn btn-ghost btn-sm" title="选择图片或拍照上传">🖼️ <span class="hide-xs">附图</span></button>
+                <input type="file" id="composerImageInput" accept="image/*" multiple class="hidden" />
+              </div>
+              <span id="composerHint" class="composer-hint desktop-only">支持粘贴/拖拽图片 · Ctrl + Enter 发送</span>
+            </div>
+            <div id="composerAttachments" class="attachment-strip hidden"></div>
+            <div id="deliveryStatus" role="status" class="hidden"></div>
+            <div class="composer-input-row">
+              <textarea id="composerInput" rows="1" placeholder="输入消息给本地对话..."></textarea>
+              <button type="button" id="queueBtn" class="btn btn-ghost send-btn hidden" title="上一轮成功后按顺序执行">排队</button>
+              <button type="submit" id="composerSendBtn" class="btn btn-primary send-btn">发送</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav id="mobileTabBar" class="mobile-tabbar mobile-only">
+      <button type="button" class="m-tab active" data-mtab="list">
+        <span class="m-tab-icon">💬</span>
+        <span class="m-tab-label">会话列表</span>
+      </button>
+      <button type="button" class="m-tab" data-mtab="chat" id="mobileChatTabBtn">
+        <span class="m-tab-icon">🗨️</span>
+        <span class="m-tab-label">当前对话</span>
+      </button>
+      <button type="button" class="m-tab" data-mtab="usage">
+        <span class="m-tab-icon">📊</span>
+        <span class="m-tab-label">用量监控</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Mobile Conversation Actions Bottom Sheet -->
+  <div id="tasksModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tasksTitle">
+    <div class="modal-card task-card">
+      <div class="modal-header">
+        <h3 id="tasksTitle">任务中心</h3>
+        <button type="button" class="btn-close" data-close-modal="tasksModal" aria-label="关闭任务中心">✕</button>
+      </div>
+      <div id="taskFilters"></div>
+      <div class="modal-body" id="taskList"></div>
+    </div>
+  </div>
+  <div id="remoteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="remoteTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="remoteTitle">在 ChatGPT 手机端控制</h3>
+        <button type="button" class="btn-close" data-close-modal="remoteModal" aria-label="关闭 Remote 面板">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="remote-target">
+          <span id="remoteHost"></span>
+          <strong id="remoteThread"></strong>
+          <span id="remoteProject" dir="auto"></span>
+          <div id="remoteState" role="status"></div>
+        </div>
+        <p>打开手机 ChatGPT 的 <b>Codex</b> 或 <b>Remote</b>，选择这台电脑和上面的原会话。</p>
+        <div class="remote-actions">
+          <button type="button" class="btn btn-secondary" id="copyRemoteTitle">复制会话标题</button>
+          <button type="button" class="btn btn-primary" id="copyRemoteDraft">复制草稿文字</button>
+        </div>
+        <p class="field-hint" id="remoteCopyHint"></p>
+        <p>在原会话发送即时引导，或核对请求后批准、拒绝。停止任务前请确认当前回合。手机未显示停止按钮时，请在电脑端操作。</p>
+        <details id="remotePairing">
+          <summary>首次连接或更换手机</summary>
+          <p>在这台电脑打开桌面应用的「设置 → 连接 → 控制此电脑」，选择「设置」或「添加」。</p>
+          <button type="button" class="btn btn-secondary" id="openRemoteSettings">在电脑打开配对设置</button>
+          <p>用手机扫描电脑显示的二维码，登录相同的 ChatGPT 账号和工作区，按提示完成验证。配对码仅在官方应用中使用。</p>
+          <a href="https://learn.chatgpt.com/docs/remote-connections" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">查看官方连接说明 ↗</a>
+        </details>
+        <div id="remoteResult" role="status"></div>
+      </div>
+    </div>
+  </div>
+  <div id="editQueueModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="queueTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="queueTitle">编辑排队消息</h3>
+        <button type="button" class="btn-close" data-close-modal="editQueueModal" aria-label="关闭编辑">✕</button>
+      </div>
+      <form class="modal-body" id="editQueueForm">
+        <textarea id="queuePrompt" class="input" rows="5" maxlength="32000" aria-label="排队消息内容"></textarea>
+        <p class="field-hint">保留原附件和模型。队列推进后，已发出的消息无法修改。</p>
+        <button type="submit" class="btn btn-primary">保存修改</button>
+      </form>
+    </div>
+  </div>
+  <div id="mobileActionsModal" class="modal-backdrop hidden">
+    <div class="modal-card action-sheet-card">
+      <div class="modal-header">
+        <h3>会话管理操作</h3>
+        <button class="btn-close" data-close-modal="mobileActionsModal">✕</button>
+      </div>
+      <div class="action-sheet-body">
+        <button type="button" id="mActReload" class="sheet-btn">🔄 刷新最新对话记录</button>
+        <button type="button" id="mActRename" class="sheet-btn">✏️ 重命名对话标题</button>
+        <button type="button" id="mActPin" class="sheet-btn hidden">📌 置顶 / 取消置顶</button>
+        <button type="button" id="mActStar" class="sheet-btn hidden">⭐ 加星标 / 取消星标</button>
+        <button type="button" id="mActArchive" class="sheet-btn">📦 归档 / 恢复对话</button>
+        <button type="button" id="mActDelete" class="sheet-btn danger">🗑 永久删除该对话</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Conversation Modal -->
+  <div id="newConvModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>新建远程对话任务</h3>
+        <button class="btn-close" data-close-modal="newConvModal">✕</button>
+      </div>
+      <form id="newConvForm" class="modal-body">
+        <div class="form-group">
+          <label>目标应用</label>
+          <div class="segmented" id="newProviderSegmented">
+            <button type="button" class="seg-btn active" data-val="codex">OpenAI Codex</button>
+            <button type="button" class="seg-btn" data-val="antigravity">Google Antigravity</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="newConvTitle">对话标题 (可选)</label>
+          <input id="newConvTitle" type="text" placeholder="留空则根据任务内容自动生成..." />
+        </div>
+
+        <!-- Codex Specific Fields -->
+        <div id="newCodexFields">
+          <div class="form-group">
+            <label for="newCodexCwd">工作目录 (Windows 本地绝对路径)</label>
+            <input id="newCodexCwd" type="text" placeholder="例如 D:\Projects\demo" />
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="newCodexSandbox">沙箱权限</label>
+              <select id="newCodexSandbox">
+                <option value="workspaceWrite" selected>工作区读写 (workspaceWrite)</option>
+                <option value="readOnly">只读模式 (readOnly)</option>
+                <option value="dangerFullAccess">完全访问 (dangerFullAccess)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="newCodexApproval">权限与审批模式</label>
+              <select id="newCodexApproval">
+                <option value="on-request" selected>✋ 请求批准 (Ask for approval · 支持SSH/越权弹窗)</option>
+                <option value="guardian">🛡️ AI自动审核 (Approve for me · Guardian)</option>
+                <option value="full-access">⚡ 完全访问免审 (Full access)</option>
+                <option value="never">🔒 沙箱内静默 (never · 禁止越权弹窗)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="newCodexModel">指定模型 (可选)</label>
+            <input id="newCodexModel" type="text" placeholder="留空使用本地默认配置 (如 gpt-5-codex / o3)" />
+          </div>
+        </div>
+
+        <!-- Antigravity Specific Fields -->
+        <div id="newAgyFields" class="hidden">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="newAgyModel">模型档位</label>
+              <select id="newAgyModel">
+                <option value="flash">Flash (快速省额度)</option>
+                <option value="pro" selected>Pro (深度推理与编码)</option>
+                <option value="flash_lite">Flash Lite (超轻量)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="newAgyScope">所属项目上下文</label>
+              <select id="newAgyScope">
+                <option value="default" selected>当前默认工作区项目</option>
+                <option value="none">不绑定特定项目</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="newConvPrompt">初始指令 Prompt</label>
+            <button type="button" id="newConvAddImgBtn" class="btn btn-ghost btn-sm">🖼️ 添加图片</button>
+            <input type="file" id="newConvImageInput" accept="image/*" multiple class="hidden" />
+          </div>
+          <div id="newConvAttachments" class="attachment-strip hidden"></div>
+          <textarea id="newConvPrompt" rows="4" placeholder="请输入要让本地 AI 执行的任务内容（支持选图或粘贴图片）..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="newConvModal">取消</button>
+          <button type="submit" class="btn btn-primary" id="createConvSubmitBtn">立即创建</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="accountsModal" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="accountsTitle">
+      <div class="modal-header">
+        <h3 id="accountsTitle">账户与资源管理</h3>
+        <button class="btn-close" data-close-modal="accountsModal" aria-label="关闭账户管理">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="pendingAccounts" class="hidden"></div>
+        <details id="accountEditor">
+        <summary>创建账户或重置密码</summary>
+        <form id="accountForm" class="account-box">
+          <strong id="accountEditorTitle">创建普通账户</strong>
+          <label class="form-group">账户名
+            <input id="accountName" autocomplete="off" maxlength="40" placeholder="输入账户名" required />
+          </label>
+          <label class="form-group"><span id="accountPasswordLabel">初始密码</span>
+            <input type="password" id="accountPassword" minlength="8" maxlength="256" autocomplete="new-password" placeholder="至少 8 个字符" required />
+          </label>
+          <div class="account-actions">
+            <button type="submit" id="saveAccount" class="btn btn-primary btn-sm">创建并批准</button>
+            <button type="button" id="cancelReset" class="btn btn-ghost btn-sm hidden">取消重置</button>
+          </div>
+          <small class="field-hint">新账户从空白开始。请让用户登录后在设置中绑定自己的电脑。</small>
+        </form>
+        </details>
+        <div class="account-heading"><strong>全部账户</strong>
+          <button type="button" id="reloadAccounts" class="btn btn-ghost btn-sm">刷新</button>
+        </div>
+        <small class="field-hint">用量 / 限额。每月按北京时间统计 Agent 与服务器之间的双向业务消息，不计心跳、登录和网页读取已缓存的数据。</small>
+        <div id="accountRows" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+  <div id="pairModal" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pairTitle">
+      <div class="modal-header">
+        <h3 id="pairTitle">绑定电脑</h3>
+        <button class="btn-close" data-close-modal="pairModal" aria-label="关闭绑定窗口">✕</button>
+      </div>
+      <form class="modal-body" id="pairForm">
+        <p class="pair-intro" id="pairInfo"></p>
+        <ol class="pair-guide">
+          <li>下载配置文件，只将它保存到本账户使用的电脑。</li>
+          <li>将文件放到 AI Online 的 <code>agent/config.json</code>，再启动本机 Agent。</li>
+          <li>网页显示电脑在线后，即可查看该电脑上的会话。</li>
+        </ol>
+        <small class="field-hint">配置内含专属连接密钥，请勿共享。每个账户同时连接一台电脑。</small>
+        <label class="form-group">当前账户密码
+          <input type="password" id="pairPassword" autocomplete="current-password" required />
+        </label>
+        <div class="account-actions">
+          <button type="submit" id="pairDownload" class="btn btn-primary">下载配置</button>
+          <button type="button" id="pairAgain" class="btn btn-secondary hidden">再次下载本次配置</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>账户与设置</h3>
+        <button class="btn-close" data-close-modal="settingsModal">✕</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <section class="account-box">
+          <strong id="accountIdentity"></strong>
+          <div class="account-actions">
+            <button type="button" class="btn btn-primary btn-sm hidden" id="manageAccounts">账户管理</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="pairDevice">绑定电脑</button>
+          </div>
+        </section>
+        <section class="notice-settings">
+          <strong>此设备的提醒</strong>
+          <div class="notice-options">
+            <label><input id="noticeTasks" type="checkbox" checked> 任务结束或队列暂停</label>
+            <label><input id="noticeApprovals" type="checkbox" checked> 审批与提问</label>
+          </div>
+          <div class="notice-options">
+            <button type="button" class="btn btn-secondary btn-sm" id="enablePush">开启系统通知</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="testPush">测试通知</button>
+          </div>
+          <small class="field-hint" id="pushHint" role="status"></small>
+        </section>
+        <div class="form-group">
+          <label for="setAgy5h">Antigravity 5小时参考预算 (Tokens)</label>
+          <input id="setAgy5h" type="number" step="1000000" min="100000" />
+          <small class="field-hint">用于计算 Antigravity 5小时进度条百分比（包含输入、输出及缓存读取 Token）。</small>
+        </div>
+        <div class="form-group">
+          <label for="setAgy7d">Antigravity 7天周度参考预算 (Tokens)</label>
+          <input id="setAgy7d" type="number" step="5000000" min="500000" />
+        </div>
+        <div class="form-group">
+          <label for="setCodexCwd">新建 Codex 对话默认工作目录</label>
+          <input id="setCodexCwd" type="text" />
+        </div>
+        <div class="form-group">
+          <label for="setNewPassword">修改本账户密码（留空不改）</label>
+          <input id="setNewPassword" type="password" minlength="8" maxlength="256" placeholder="输入至少 8 个字符的新密码" autocomplete="new-password" />
+        </div>
+        <div class="form-group hidden" id="currentPasswordField">
+          <label for="setCurrentPassword">验证当前密码</label>
+          <input id="setCurrentPassword" type="password" autocomplete="current-password" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="settingsModal">取消</button>
+          <button type="submit" class="btn btn-primary">保存设置</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Review & Diff Center Modal -->
+  <div id="reviewCenterModal" class="modal-backdrop hidden">
+    <div class="modal-card review-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>🛡️ 审核与变更中心</h3>
+          <p id="reviewModalSub" class="field-hint">查看安全审核结论、待批请求、方案产物与工作区代码改动</p>
+        </div>
+        <button class="btn-close" data-close-modal="reviewCenterModal">✕</button>
+      </div>
+      <div class="review-tabs-bar">
+        <button type="button" class="review-tab active" data-rtab="audits">🛡️ 审核记录与待批</button>
+        <button type="button" class="review-tab" data-rtab="diff">📝 工作区改动 Diff</button>
+        <button type="button" class="review-tab" data-rtab="codex_review" id="reviewTabStartBtn">🔍 发起代码审查</button>
+      </div>
+      <div class="modal-body review-modal-body">
+        <!-- Tab 1: Audits, Pending Approvals & Artifacts -->
+        <div id="reviewPaneAudits" class="review-pane"></div>
+
+        <!-- Tab 2: Live Git Workspace Diff -->
+        <div id="reviewPaneDiff" class="review-pane hidden">
+          <div class="review-diff-toolbar">
+            <span id="reviewDiffMeta" class="field-hint">正在读取工作区 Git 状态...</span>
+            <button type="button" id="refreshDiffBtn" class="btn btn-ghost btn-sm">🔄 刷新 Diff</button>
+          </div>
+          <div id="reviewDiffFiles" class="diff-files-chips"></div>
+          <div id="annotationBar" class="hidden">
+            <div class="annotation-actions">
+              <span id="annotationHint" role="status"></span>
+              <button type="button" id="submitAnnotations" class="btn btn-primary btn-sm">发送批注</button>
+            </div>
+            <div id="annotationList"></div>
+          </div>
+          <div id="reviewDiffContent" class="diff-viewer"></div>
+        </div>
+
+        <!-- Tab 3: Trigger Codex /review -->
+        <div id="reviewPaneCodexReview" class="review-pane hidden">
+          <form id="startCodexReviewForm" class="review-start-form">
+            <div class="form-group">
+              <label for="codexReviewTarget">代码审查范围 (/review)</label>
+              <select id="codexReviewTarget">
+                <option value="uncommittedChanges" selected>审查当前工作区全部未提交改动 (Uncommitted Changes)</option>
+                <option value="baseBranch">对比指定基准分支 (Base Branch Diff)</option>
+                <option value="custom">自定义审查重点指令 (Custom Review)</option>
+              </select>
+            </div>
+            <div id="codexReviewBranchGroup" class="form-group hidden">
+              <label for="codexReviewBranch">基准分支名称</label>
+              <input id="codexReviewBranch" type="text" placeholder="例如 main 或 master" value="main" />
+            </div>
+            <div id="codexReviewCustomGroup" class="form-group hidden">
+              <label for="codexReviewInstructions">自定义审查指令</label>
+              <textarea id="codexReviewInstructions" rows="3" placeholder="例如：重点检查时序边界条件、内存泄漏风险与错误处理逻辑..."></textarea>
+            </div>
+            <p class="field-hint">启动后，Codex 将对目标代码执行深度静态与逻辑审查，并将完整审查报告直接输出到当前对话中。</p>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" data-close-modal="reviewCenterModal">关闭</button>
+              <button type="submit" id="startCodexReviewSubmit" class="btn btn-primary">🚀 立即启动代码审查</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox Overlay -->
+  <div id="lightboxOverlay" class="lightbox-overlay hidden">
+    <div class="lightbox-toolbar">
+      <span id="lightboxCaption" class="lightbox-caption">图片预览</span>
+      <div style="display:flex;gap:8px;">
+        <a id="lightboxOpenRaw" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">↗ 原图</a>
+        <button type="button" id="lightboxCloseBtn" class="btn btn-ghost btn-sm">✕ 关闭</button>
+      </div>
+    </div>
+    <img id="lightboxImg" src="" alt="preview" class="lightbox-img" />
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <div id="annotationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="annotationTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="annotationTitle">批注</h3>
+        <button type="button" class="btn-close" data-close-modal="annotationModal" aria-label="关闭批注">✕</button>
+      </div>
+      <form id="annotationForm" class="modal-body">
+        <label id="annotationRangeLabel">批注范围
+          <select id="annotationRange"></select>
+        </label>
+        <pre id="annotationPreview"></pre>
+        <textarea id="annotationText" placeholder="希望 AI 如何修改这里？" aria-label="批注内容" rows="4" maxlength="2000" required></textarea>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="annotationModal">取消</button>
+          <button type="submit" class="btn btn-primary">保存批注</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script src="/static/accounts.js?v=20261214accounts"></script>
+  <script src="/static/drafts.js?v=20261214accounts"></script>
+  <script src="/static/notifications.js?v=20261214accounts"></script>
+  <script src="/static/annotations.js?v=20261214accounts"></script>
+  <script src="/static/app.js?v=20261214accounts"></script>
+</body>
+</html>

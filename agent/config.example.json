@@ -1,0 +1,5 @@
+{
+  "serverWsUrl": "wss://hub.example.com/ws/agent",
+  "agentToken": "REPLACE_WITH_SERVER_AGENT_TOKEN",
+  "pollIntervalMs": 8000
+}
